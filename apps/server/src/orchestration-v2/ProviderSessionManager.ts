@@ -847,12 +847,13 @@ export const layerWithOptions = (
           });
         },
       );
-      const gatewaySignInRequiredFor = (threadId: ThreadId) =>
+      const gatewayStateFor = (threadId: ThreadId) =>
         Option.isNone(mcpGateway)
           ? {}
           : {
               gatewaySignInRequired: (server: string) =>
                 mcpGateway.value.signInRequired(threadId, server),
+              gatewayRoutes: (server: string) => mcpGateway.value.routes(threadId, server),
             };
       const mcpPrepareLock = yield* KeyedLock.make<ThreadId>();
       /** Serialize prepares per thread so concurrent rotations cannot revoke each other's credentials. */
@@ -927,7 +928,7 @@ export const layerWithOptions = (
                   yield* mcpSessions.set({
                     ...existing,
                     mcpProject,
-                    ...gatewaySignInRequiredFor(threadId),
+                    ...gatewayStateFor(threadId),
                     tools: yield* routeThroughGateway(
                       threadId,
                       providerInstanceId,
@@ -971,7 +972,7 @@ export const layerWithOptions = (
               mcpProject,
               orchestrationInstructions,
               toolCallHints,
-              ...gatewaySignInRequiredFor(threadId),
+              ...gatewayStateFor(threadId),
               tools: yield* routeThroughGateway(
                 threadId,
                 providerInstanceId,
